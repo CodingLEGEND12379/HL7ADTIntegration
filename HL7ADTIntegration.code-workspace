@@ -1,0 +1,18 @@
+{
+  "folders": [
+    {
+      "name": "ProcessHL7",
+      "path": "./ProcessHL7"
+    }
+  ],
+  "settings": {
+    "terminal.integrated.env.windows": {
+      "PATH": "C:\\Users\\RithDevansh\\.azurelogicapps\\dependencies\\DotNetSDK;${env:PATH}"
+    },
+    "omnisharp.dotNetCliPaths": [
+      "C:\\Users\\RithDevansh\\.azurelogicapps\\dependencies\\DotNetSDK"
+    ],
+    "debug.internalConsoleOptions": "neverOpen",
+    "azurite.location": "C:\\Users\\RithDevansh\\.azurelogicapps\\.azurite"
+  }
+}

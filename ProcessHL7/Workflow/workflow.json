@@ -1,0 +1,166 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "actions": {
+      "Try": {
+        "type": "Scope",
+        "actions": {
+          "Decode_HL7": {
+            "type": "HL7Decode",
+            "inputs": {
+              "messageToDecode": "@triggerBody()"
+            }
+          },
+          "Compose_Header_Content": {
+            "type": "Compose",
+            "inputs": "@body('Decode_HL7')['headerContent']",
+            "runAfter": {
+              "Decode_HL7": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Compose_Message_Content": {
+            "type": "Compose",
+            "inputs": "@body('Decode_HL7')['messageContent']",
+            "runAfter": {
+              "Compose_Header_Content": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Condition": {
+            "type": "If",
+            "expression": {
+              "and": [
+                {
+                  "not": {
+                    "equals": [
+                      "@xpath(xml(outputs('Compose_Message_Content')),'/*[local-name()=\"ADT_A01_25_GLO_DEF\"]/*[local-name()=\"PID_PatientIdentification\"]/*[local-name()=\"PID_3_PatientIdentifierList\"]/*[local-name()=\"CX_0_IdNumber\"]/text()')?[0]",
+                      ""
+                    ]
+                  }
+                },
+                {
+                  "not": {
+                    "equals": [
+                      "@xpath(xml(outputs('Compose_Message_Content')),'/*[local-name()=\"ADT_A01_25_GLO_DEF\"]/*[local-name()=\"PID_PatientIdentification\"]/*[local-name()=\"PID_5_PatientName\"]/*[local-name()=\"XPN_1_GivenName\"]/text()')?[0]",
+                      ""
+                    ]
+                  }
+                },
+                {
+                  "not": {
+                    "equals": [
+                      "@xpath(xml(outputs('Compose_Message_Content')),'/*[local-name()=\"ADT_A01_25_GLO_DEF\"]/*[local-name()=\"PID_PatientIdentification\"]/*[local-name()=\"PID_5_PatientName\"]/*[local-name()=\"XPN_0_FamilyName\"]/*[local-name()=\"XPN_0_0_Surname\"]/text()')?[0]",
+                      ""
+                    ]
+                  }
+                }
+              ]
+            },
+            "actions": {
+              "Build_JSON": {
+                "type": "Compose",
+                "inputs": {
+                  "messageHeader": {
+                    "messageType": "@{concat(xpath(xml(outputs('Compose_Header_Content')),'/*[local-name()=\"MSH_25_GLO_DEF\"]/*[local-name()=\"MSH\"]/*[local-name()=\"MSH.9_MessageType\"]/*[local-name()=\"CM_MSG.0_MessageType\"]/text()')?[0],'^'\n,xpath(xml(outputs('Compose_Header_Content')),'/*[local-name()=\"MSH_25_GLO_DEF\"]/*[local-name()=\"MSH\"]/*[local-name()=\"MSH.9_MessageType\"]/*[local-name()=\"CM_MSG.1_TriggerEvent\"]/text()')?[0])}",
+                    "messageControlId": "@{xpath(xml(outputs('Compose_Header_Content')),'/*[local-name()=\"MSH_25_GLO_DEF\"]/*[local-name()=\"MSH\"]/*[local-name()=\"MSH.10_MessageControlId\"]/text()')?[0]}",
+                    "hl7Version": "@{xpath(xml(outputs('Compose_Header_Content')),'/*[local-name()=\"MSH_25_GLO_DEF\"]/*[local-name()=\"MSH\"]/*[local-name()=\"MSH.12_VersionId\"]/*[local-name()=\"VID_0_VersionId\"]/text()')?[0]}"
+                  },
+                  "patient": {
+                    "patientId": "@{xpath(xml(outputs('Compose_Message_Content')),'/*[local-name()=\"ADT_A01_25_GLO_DEF\"]/*[local-name()=\"PID_PatientIdentification\"]/*[local-name()=\"PID_3_PatientIdentifierList\"]/*[local-name()=\"CX_0_IdNumber\"]/text()')?[0]}",
+                    "firstName": "@{xpath(xml(outputs('Compose_Message_Content')),'/*[local-name()=\"ADT_A01_25_GLO_DEF\"]/*[local-name()=\"PID_PatientIdentification\"]/*[local-name()=\"PID_5_PatientName\"]/*[local-name()=\"XPN_1_GivenName\"]/text()')?[0]\n}",
+                    "lastName": "@{xpath(xml(outputs('Compose_Message_Content')),'/*[local-name()=\"ADT_A01_25_GLO_DEF\"]/*[local-name()=\"PID_PatientIdentification\"]/*[local-name()=\"PID_5_PatientName\"]/*[local-name()=\"XPN_0_FamilyName\"]/*[local-name()=\"XPN_0_0_Surname\"]/text()')?[0]\n}",
+                    "dateOfBirth": "@{if(equals(length(xpath(xml(outputs('Compose_Message_Content')),'/*[local-name()=\"ADT_A01_25_GLO_DEF\"]/*[local-name()=\"PID_PatientIdentification\"]/*[local-name()=\"PID_7_DateTimeOfBirth\"]/*[local-name()=\"TS_0_Time\"]/text()')?[0]),8),\nconcat(substring(xpath(xml(outputs('Compose_Message_Content')),'/*[local-name()=\"ADT_A01_25_GLO_DEF\"]/*[local-name()=\"PID_PatientIdentification\"]/*[local-name()=\"PID_7_DateTimeOfBirth\"]/*[local-name()=\"TS_0_Time\"]/text()')?[0],0,4), '-', \nsubstring(xpath(xml(outputs('Compose_Message_Content')),'/*[local-name()=\"ADT_A01_25_GLO_DEF\"]/*[local-name()=\"PID_PatientIdentification\"]/*[local-name()=\"PID_7_DateTimeOfBirth\"]/*[local-name()=\"TS_0_Time\"]/text()')?[0],4,2), '-',\nsubstring(xpath(xml(outputs('Compose_Message_Content')),'/*[local-name()=\"ADT_A01_25_GLO_DEF\"]/*[local-name()=\"PID_PatientIdentification\"]/*[local-name()=\"PID_7_DateTimeOfBirth\"]/*[local-name()=\"TS_0_Time\"]/text()')?[0],6,2)),'')}",
+                    "gender": "@{xpath(xml(outputs('Compose_Message_Content')),'/*[local-name()=\"ADT_A01_25_GLO_DEF\"]/*[local-name()=\"PID_PatientIdentification\"]/*[local-name()=\"PID_8_AdministrativeSex\"]/text()')?[0]\n}",
+                    "phoneNumber": "@{xpath(xml(outputs('Compose_Message_Content')),'/*[local-name()=\"ADT_A01_25_GLO_DEF\"]/*[local-name()=\"PID_PatientIdentification\"]/*[local-name()=\"PID_13_PhoneNumberHome\"]/*[local-name()=\"XTN_0_TelephoneNumber\"]/text()')?[0]\n}"
+                  },
+                  "visit": {
+                    "patientClass": "@{xpath(xml(outputs('Compose_Message_Content')),'/*[local-name()=\"ADT_A01_25_GLO_DEF\"]/*[local-name()=\"PV1_PatientVisit\"]/*[local-name()=\"PV1_2_PatientClass\"]/text()')?[0]\n}",
+                    "location": "@{concat(xpath(xml(outputs('Compose_Message_Content')),'/*[local-name()=\"ADT_A01_25_GLO_DEF\"]/*[local-name()=\"PV1_PatientVisit\"]/*[local-name()=\"PV1_3_AssignedPatientLocation\"]/*[local-name()=\"PL_0_PointOfCare\"]/text()')?[0]\n,'-',xpath(xml(outputs('Compose_Message_Content')),'/*[local-name()=\"ADT_A01_25_GLO_DEF\"]/*[local-name()=\"PV1_PatientVisit\"]/*[local-name()=\"PV1_3_AssignedPatientLocation\"]/*[local-name()=\"PL_1_Room\"]/text()')?[0],'-',\nxpath(xml(outputs('Compose_Message_Content')),'/*[local-name()=\"ADT_A01_25_GLO_DEF\"]/*[local-name()=\"PV1_PatientVisit\"]/*[local-name()=\"PV1_3_AssignedPatientLocation\"]/*[local-name()=\"PL_1_Room\"]/text()')?[0])}",
+                    "attendingDoctor": {
+                      "doctorId": "@{xpath(xml(outputs('Compose_Message_Content')),'/*[local-name()=\"ADT_A01_25_GLO_DEF\"]/*[local-name()=\"PV1_PatientVisit\"]/*[local-name()=\"PV1_7_AttendingDoctor\"]/*[local-name()=\"XCN_0_IdNumber\"]/text()')?[0]\n}",
+                      "firstName": "@{xpath(xml(outputs('Compose_Message_Content')),'/*[local-name()=\"ADT_A01_25_GLO_DEF\"]/*[local-name()=\"PV1_PatientVisit\"]/*[local-name()=\"PV1_7_AttendingDoctor\"]/*[local-name()=\"XCN_2_GivenName\"]/text()')?[0]\n}",
+                      "lastName": "@{xpath(xml(outputs('Compose_Message_Content')),'/*[local-name()=\"ADT_A01_25_GLO_DEF\"]/*[local-name()=\"PV1_PatientVisit\"]/*[local-name()=\"PV1_7_AttendingDoctor\"]/*[local-name()=\"XCN_1_FamilyName\"]/*[local-name()=\"XCN_1_0_Surname\"]/text()')?[0]\n}"
+                    }
+                  },
+                  "status": "Decoded to HL7 XML Successfully"
+                }
+              }
+            },
+            "else": {
+              "actions": {
+                "Invalid_Response": {
+                  "type": "Response",
+                  "kind": "Http",
+                  "inputs": {
+                    "statusCode": 400,
+                    "body": {
+                      "Status": "Required Fields not present"
+                    }
+                  }
+                }
+              }
+            },
+            "runAfter": {
+              "Compose_Message_Content": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Valid_Response": {
+            "type": "Response",
+            "kind": "Http",
+            "inputs": {
+              "statusCode": 200,
+              "body": "@outputs('Build_JSON')"
+            },
+            "runAfter": {
+              "Condition": [
+                "SUCCEEDED"
+              ]
+            }
+          }
+        },
+        "runAfter": {}
+      },
+      "Catch_Exception": {
+        "type": "Scope",
+        "actions": {
+          "Error_Response": {
+            "type": "Response",
+            "kind": "Http",
+            "inputs": {
+              "statusCode": 500,
+              "body": {
+                "status": "Failed",
+                "message": "Error processing HL7 message",
+                "error": "@{string(result('Try'))}"
+              }
+            }
+          }
+        },
+        "runAfter": {
+          "Try": [
+            "TIMEDOUT",
+            "SKIPPED",
+            "FAILED"
+          ]
+        }
+      }
+    },
+    "outputs": {},
+    "triggers": {
+      "When_an_HTTP_request_is_received": {
+        "type": "Request",
+        "kind": "Http",
+        "inputs": {
+          "method": "POST"
+        }
+      }
+    }
+  },
+  "kind": "Stateful"
+}
